@@ -130,10 +130,10 @@ struct ResponsivenessTests {
             #expect(shown >= shortest, "\(name) only flashed by")
             #expect(max(entering, staying) < .milliseconds(250))
         }
-        try await step("scan", atLeast: .milliseconds(850), { model.open(folder.root) }, until: .review)
-        try await step("sort", atLeast: .seconds(2.9), { model.organize() }, until: .done)
+        try await step("scan", atLeast: .milliseconds(1350), { model.open(folder.root) }, until: .review)
+        try await step("sort", atLeast: .seconds(4.5), { model.organize() }, until: .done)
         #expect(model.outcome?.report.count == 360)
-        try await step("undo", atLeast: .seconds(2.9), { model.undoOutcome() }, until: .done)
+        try await step("undo", atLeast: .seconds(4.5), { model.undoOutcome() }, until: .done)
         #expect(model.outcome?.report.count == 360)
     }
 

@@ -90,6 +90,8 @@ final class StormPlayer: Sendable {
         var isRunning = false
         var isStopped = false
         var frames = 0
+        /// Goes up when a storm that had ended is needed again.
+        var run = 0
     }
     private let state: OSAllocatedUnfairLock<State>
 
@@ -99,7 +101,13 @@ final class StormPlayer: Sendable {
     var frames: Int { state.withLock { $0.frames } }
 
     func update(_ scene: StormScene, isSettling: Bool) {
-        state.withLock { $0.scene = scene; $0.isSettling = isSettling }
+        state.withLock { state in
+            // SwiftUI may reuse the view for the next storm, such as an undo
+            // right after a sort. That one has to start from the beginning.
+            if state.isSettling, !isSettling { state.run += 1; state.frames = 0 }
+            state.scene = scene
+            state.isSettling = isSettling
+        }
     }
 
     func stop() { state.withLock { $0.isStopped = true } }
@@ -133,6 +141,7 @@ final class StormPlayer: Sendable {
         private var last: CFTimeInterval?
         private var time: Float = 0
         private var settledFrom: Float?
+        private var run = 0
 
         init(player: StormPlayer, renderer: StormRenderer) {
             self.player = player
@@ -140,8 +149,13 @@ final class StormPlayer: Sendable {
         }
 
         func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
-            let (scene, isSettling, isStopped) = player.state.withLock { ($0.scene, $0.isSettling, $0.isStopped) }
+            let (scene, isSettling, isStopped, run) = player.state.withLock { ($0.scene, $0.isSettling, $0.isStopped, $0.run) }
             guard !isStopped, scene.layout.size.width > 1 else { return }
+            if run != self.run {
+                self.run = run
+                time = 0
+                settledFrom = nil
+            }
             // Timed by when the frame will be seen, not when it's drawn. After a
             // pause, such as a hidden window, it carries on where it was.
             let shown = update.targetPresentationTimestamp

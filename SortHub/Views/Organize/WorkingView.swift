@@ -33,8 +33,10 @@ struct WorkingView: View {
         .accessibilityElement(children: .contain)
     }
 
+    private var isMoved: Bool { model.progress.done >= model.progress.total }
     /// An undo is quick and half an undo helps nobody, so it runs through.
-    private var canStop: Bool { !model.isUndoing && !model.isSettling && model.progress.done < model.progress.total }
+    /// With all files moved, what's left is the animation, which can be skipped.
+    private var canStop: Bool { !model.isSettling && (isMoved || !model.isUndoing) }
 
     private var status: some View {
         VStack(spacing: 0) {
@@ -46,10 +48,10 @@ struct WorkingView: View {
             ProgressBar(fraction: model.progress.fraction)
                 .frame(width: 340, height: 8)
                 .padding(.top, 16)
-            Button("Stop") { model.stopOrganizing() }
+            Button(isMoved ? "Skip" : "Stop") { model.stopOrganizing() }
                 .buttonStyle(GlassButtonStyle())
                 .keyboardShortcut(.cancelAction)
-                .help("Stop here. Files already moved can be put back.")
+                .help(isMoved ? "All files are moved. Skip the rest of the animation." : "Stop here. Files already moved can be put back.")
                 .opacity(canStop ? 1 : 0)
                 .disabled(!canStop)
                 .accessibilityHidden(!canStop)

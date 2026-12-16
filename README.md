@@ -83,7 +83,7 @@ codesign -d --entitlements - /Applications/SortHub.app
 
 ## Good to know before you use it
 
-- **This is version 1.0.** It has automated tests, including moving 100,000 files and putting them back, but few people have used it yet. Keep a backup of anything you can't lose, as with any app that moves files.
+- **This is an early version.** It has automated tests, including moving 100,000 files and putting them back, but few people have used it yet. Keep a backup of anything you can't lose, as with any app that moves files.
 - **Tested on** an Apple silicon Mac with macOS 15. The download also contains an Intel version, which hasn't been tried on a real Intel Mac.
 - **Undo can't find files you've since moved, renamed or deleted.** It puts back the rest and tells you which ones it missed. If you've sorted a folder twice, undo the later one first.
 - **Subfolders are included** unless you turn that off in Settings. Files come out of their old subfolders into the new ones.

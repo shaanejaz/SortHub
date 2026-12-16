@@ -36,7 +36,7 @@ final class OrganizeViewModel {
         /// For the papers still in the air once the work is done.
         var settling: Duration
 
-        static let standard = Pace(scanning: .milliseconds(900), working: .milliseconds(1900), settling: .seconds(Double(StormScene.settling)))
+        static let standard = Pace(scanning: .milliseconds(1400), working: .milliseconds(3600), settling: .seconds(Double(StormScene.settling)))
         static let none = Pace(scanning: .zero, working: .zero, settling: .zero)
     }
 
@@ -261,6 +261,7 @@ final class OrganizeViewModel {
     }
 
     /// Finishes the current file, then stops. What's been moved can be undone.
+    /// Once every file is moved, only the animation is left to stop.
     func stopOrganizing() {
         stopSignal?.stop()
         showTask?.cancel()
@@ -318,8 +319,8 @@ final class OrganizeViewModel {
         progress = MoveProgress(done: 0, total: total)
         isUndoing = isUndo
         isSettling = false
-        // A few papers for a few files, a full storm for many.
-        flyers = StormScene.flyers(count: min(max(total, 48), 220), folders: destinations.map { folder in
+        // Even a few files get a proper storm, and many get a fuller one.
+        flyers = StormScene.flyers(count: min(max(total, 130), 220), folders: destinations.map { folder in
             (folder.count, folder.categories.compactMap { FileCategory.allCases.firstIndex(of: $0) })
         })
         outcome = nil

@@ -111,6 +111,56 @@ struct StormDrawingTests {
         #expect(view.player.frames == stopped)
     }
 
+    /// A handful of files is moved in an instant, yet the storm must still be
+    /// seen from start to finish, and for an undo as well.
+    @Test func fewFilesStillGetAFullStorm() async throws {
+        let folder = try TestFolder()
+        for name in ["a.jpg", "b.pdf", "c.mp3", "d.txt", "e.jpg"] { try folder.file(name) }
+        let defaults = try #require(UserDefaults(suiteName: "SortHubTests-few"))
+        defaults.removePersistentDomain(forName: "SortHubTests-few")
+        let model = OrganizeViewModel(folders: FolderAccess(defaults: defaults), settings: AppSettings(defaults: defaults), history: folder.historyModel(defaults), scanner: folder.scanner, pace: .standard)
+        let host = NSHostingView(rootView: RootView(section: .constant(.organize)).environment(model).environment(model.settings).environment(model.history))
+        let window = NSWindow(contentRect: NSRect(x: -5000, y: -5000, width: 1120, height: 740), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(500))
+
+        func play(_ name: String, _ action: () -> Void, until phase: OrganizeViewModel.Phase) async throws -> (seconds: Double, frames: Int, early: Int) {
+            let start = ContinuousClock.now
+            action()
+            var frames = 0, early = 0, firstFrame: Duration?
+            while model.phase != phase || model.phase == .working {
+                try #require(ContinuousClock.now - start < .seconds(20))
+                let count = model.phase == .review ? 0 : Self.storm(in: host)?.player.frames ?? 0
+                if count > 0, firstFrame == nil { firstFrame = ContinuousClock.now - start }
+                frames = max(frames, count)
+                if ContinuousClock.now - start < .milliseconds(400) { early = count }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            let seconds = (ContinuousClock.now - start) / .seconds(1)
+            print("PERF few files, \(name): \(seconds) s, \(frames) frames, first after \(firstFrame.map { "\($0)" } ?? "never"), \(model.flyers.count) papers")
+            return (seconds, frames, early)
+        }
+        _ = try await play("scan", { model.open(folder.root) }, until: .review)
+        try await Task.sleep(for: .milliseconds(500))
+        // Undone at once, too, when the window may still hold the last storm.
+        for name in ["sort", "undo"] {
+            let film = try await play(name, { name == "sort" ? model.organize() : model.undoOutcome() }, until: .done)
+            #expect(film.seconds > 4.5)
+            #expect(film.frames > 200, "the \(name) had no storm of its own")
+            #expect(film.early < 60, "the \(name) went on with an old storm")
+            #expect(model.flyers.count >= 130)
+            #expect(model.outcome?.report.count == 5)
+            try await Task.sleep(for: .milliseconds(name == "sort" ? 150 : 0))
+        }
+    }
+
+    private static func storm(in view: NSView) -> StormLayerView? {
+        (view as? StormLayerView) ?? view.subviews.lazy.compactMap(storm).first
+    }
+
     @Test func picturesForAVisualCheck() async throws {
         let output = FileManager.default.temporaryDirectory.appending(path: "SortHubScreens", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
@@ -129,6 +179,17 @@ struct StormDrawingTests {
                 try #require(NSBitmapImageRep(cgImage: picture.image).representation(using: .png, properties: [:])).write(to: output.appending(path: "settle-\(name)-\(after).png"))
             }
         }
+        // Three files for two folders, the smallest storm there is.
+        let small = try TestFolder()
+        for name in ["a.jpg", "b.jpg", "c.pdf"] { try small.file(name) }
+        let few = OrganizeViewModel(folders: FolderAccess(defaults: defaults), settings: AppSettings(defaults: defaults), history: small.historyModel(defaults), scanner: small.scanner,
+                                    pace: .init(scanning: .zero, working: .seconds(6), settling: .zero))
+        few.open(small.root)
+        while few.phase != .review { try await Task.sleep(for: .milliseconds(20)) }
+        few.organize()
+        try await shot(few, 3.2, to: output.appending(path: "storm-few.png"))
+        few.stopOrganizing()
+
         model.open(folder.root)
         try await Task.sleep(for: .milliseconds(500))
         #expect(model.phase == .scanning)
