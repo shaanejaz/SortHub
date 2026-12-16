@@ -72,12 +72,13 @@ struct RootView: View {
 private struct Sidebar: View {
     @Binding var section: AppSection
     let palette: Palette
+    @Environment(OrganizeViewModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Brand()
             ForEach(AppSection.allCases) { item in
-                SidebarButton(item: item, isSelected: item == section) { section = item }
+                SidebarButton(item: item, isSelected: item == section) { choose(item) }
             }
             Spacer()
             Label("Works offline. Your files never leave this Mac.", systemImage: "lock.fill")
@@ -124,6 +125,15 @@ private struct Brand: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private extension Sidebar {
+    /// Choosing Organize again after a sort starts over. Nowhere else, so a
+    /// plan being looked at isn't lost to a stray click.
+    func choose(_ item: AppSection) {
+        if item == .organize, section == .organize, model.phase == .done { model.reset() }
+        section = item
     }
 }
 

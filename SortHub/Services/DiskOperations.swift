@@ -94,6 +94,32 @@ enum DiskOperations {
         }
     }
 
+    /// The disk's format, such as "apfs".
+    static func fileSystem(_ path: String) -> String {
+        var info = statfs()
+        guard statfs(path, &info) == 0 else { return "" }
+        return withUnsafeBytes(of: info.f_fstypename) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+
+    /// The names in a folder by file number. Empty if any part of the path is
+    /// a link, which could lead outside `root`.
+    static func filesByNumber(in folder: String, root: String) -> [UInt64: [String]] {
+        var path = root
+        for part in folder.split(separator: "/") {
+            path += "/" + part
+            guard info(path)?.isFolder == true else { return [:] }
+        }
+        guard let directory = opendir(path) else { return [:] }
+        defer { closedir(directory) }
+        var files: [UInt64: [String]] = [:]
+        while let entry = readdir(directory) {
+            guard entry.pointee.d_type == UInt8(DT_REG) else { continue }
+            let name = withUnsafePointer(to: &entry.pointee.d_name) { $0.withMemoryRebound(to: CChar.self, capacity: Int(entry.pointee.d_namlen) + 1) { String(cString: $0) } }
+            files[entry.pointee.d_ino, default: []].append(name)
+        }
+        return files
+    }
+
     /// Finder leaves this behind in folders that are otherwise empty.
     private static let finderFile = ".DS_Store"
 

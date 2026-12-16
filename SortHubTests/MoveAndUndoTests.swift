@@ -52,6 +52,7 @@ struct MoveAndUndoTests {
             try folder.file(path)
             try text.write(toFile: root + "/" + path, atomically: false, encoding: .utf8)
         }
+        func rename(_ from: String, _ to: String) throws { try FileManager.default.moveItem(atPath: root + "/" + from, toPath: root + "/" + to) }
         func read(_ path: String) -> String? { try? String(contentsOfFile: root + "/" + path, encoding: .utf8) }
         func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: root + "/" + path) }
     }
@@ -137,6 +138,136 @@ struct MoveAndUndoTests {
         #expect(bench.read("b.jpg") == "edited")
         #expect(bench.read("c.jpg") == "c.jpg")
         #expect(undo.entry.state == .undone)
+    }
+
+    // MARK: Files renamed after sorting
+
+    @Test func undoFindsRenamedFilesAndKeepsTheirNewNames() async throws {
+        let bench = try Workbench()
+        for name in ["Trip/photo.jpg", "Trip/other.jpg", "bill.pdf"] { try bench.write(name, name) }
+        let report = try await bench.run(try await bench.job())
+        try bench.rename("Images/photo.jpg", "Images/goa.jpg")
+        try bench.rename("PDFs/bill.pdf", "PDFs/march bill.pdf")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.failures.isEmpty)
+        #expect(undo.count == 3)
+        #expect(undo.keptNameCount == 2)
+        #expect(undo.renamedCount == 0, "a name someone chose isn't a name conflict")
+        #expect(bench.read("Trip/goa.jpg") == "Trip/photo.jpg")
+        #expect(bench.read("Trip/other.jpg") == "Trip/other.jpg")
+        #expect(bench.read("march bill.pdf") == "bill.pdf")
+        #expect(!bench.exists("Images") && !bench.exists("PDFs"))
+        #expect(undo.entry.state == .undone)
+    }
+
+    /// The old name now belongs to a different file, which must stay put.
+    @Test func undoIsNotFooledByANewFileWithTheOldName() async throws {
+        let bench = try Workbench()
+        try bench.write("photo.jpg", "mine")
+        let report = try await bench.run(try await bench.job())
+        try bench.rename("Images/photo.jpg", "Images/goa.jpg")
+        try bench.write("Images/photo.jpg", "stranger")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.count == 1)
+        #expect(bench.read("goa.jpg") == "mine")
+        #expect(bench.read("Images/photo.jpg") == "stranger")
+        #expect(!bench.exists("photo.jpg"))
+    }
+
+    @Test func undoSortsOutSwappedNames() async throws {
+        let bench = try Workbench()
+        try bench.write("One/a.jpg", "a")
+        try bench.write("Two/b.jpg", "b")
+        let report = try await bench.run(try await bench.job())
+        try bench.rename("Images/a.jpg", "Images/temporary.jpg")
+        try bench.rename("Images/b.jpg", "Images/a.jpg")
+        try bench.rename("Images/temporary.jpg", "Images/b.jpg")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.count == 2 && undo.failures.isEmpty)
+        // Each is back in its own folder, under the name it was given.
+        #expect(bench.read("One/b.jpg") == "a")
+        #expect(bench.read("Two/a.jpg") == "b")
+    }
+
+    @Test func undoNeverPutsOneFileInPlaceOfADeletedOne() async throws {
+        let bench = try Workbench()
+        try bench.write("One/a.jpg", "a")
+        try bench.write("Two/b.jpg", "b")
+        let report = try await bench.run(try await bench.job())
+        try FileManager.default.removeItem(atPath: bench.root + "/Images/a.jpg")
+        try bench.rename("Images/b.jpg", "Images/a.jpg")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.count == 1)
+        #expect(undo.failures == [MoveFailure(path: "Images/a.jpg", problem: .missing)])
+        #expect(bench.read("Two/a.jpg") == "b")
+        #expect(!bench.exists("One/a.jpg"))
+    }
+
+    @Test func renamedFilesNeverOverwriteEither() async throws {
+        let bench = try Workbench()
+        try bench.write("photo.jpg", "mine")
+        let report = try await bench.run(try await bench.job())
+        try bench.rename("Images/photo.jpg", "Images/goa.jpg")
+        try bench.write("goa.jpg", "already here")
+        let undo = try await bench.undo(report.entry)
+        #expect(bench.read("goa.jpg") == "already here")
+        #expect(bench.read("goa 2.jpg") == "mine")
+        #expect(undo.renamedCount == 1 && undo.keptNameCount == 1)
+    }
+
+    /// Two names for one file share its number, so the number alone can't
+    /// tell them apart.
+    @Test func hardLinksAreNotMixedUp() async throws {
+        let bench = try Workbench()
+        try bench.write("One/a.jpg", "shared")
+        try FileManager.default.createDirectory(atPath: bench.root + "/Two", withIntermediateDirectories: true)
+        try FileManager.default.linkItem(atPath: bench.root + "/One/a.jpg", toPath: bench.root + "/Two/b.jpg")
+        let report = try await bench.run(try await bench.job())
+        #expect(report.count == 2)
+        try FileManager.default.removeItem(atPath: bench.root + "/Images/a.jpg")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.count == 1)
+        #expect(bench.read("Two/b.jpg") == "shared")
+        #expect(!bench.exists("One/a.jpg"))
+    }
+
+    @Test func filesTakenElsewhereAreLeftThere() async throws {
+        let bench = try Workbench()
+        try bench.write("photo.jpg", "mine")
+        let report = try await bench.run(try await bench.job())
+        try FileManager.default.createDirectory(atPath: bench.root + "/Album", withIntermediateDirectories: true)
+        try bench.rename("Images/photo.jpg", "Album/best.jpg")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.failures == [MoveFailure(path: "Images/photo.jpg", problem: .missing)])
+        #expect(bench.read("Album/best.jpg") == "mine")
+    }
+
+    /// Looking for a renamed file must not lead through a link to the outside.
+    @Test func undoDoesNotSearchThroughLinks() async throws {
+        let bench = try Workbench()
+        try bench.write("photo.jpg", "mine")
+        let report = try await bench.run(try await bench.job())
+        let outside = bench.folder.home.path + "/Outside"
+        try bench.rename("Images/photo.jpg", "Images/goa.jpg")
+        try FileManager.default.moveItem(atPath: bench.root + "/Images", toPath: outside)
+        try FileManager.default.createSymbolicLink(atPath: bench.root + "/Images", withDestinationPath: outside)
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.count == 0)
+        #expect(FileManager.default.fileExists(atPath: outside + "/goa.jpg"))
+    }
+
+    /// An undo cut short had put the file back. Something else has its sorted name now.
+    @Test func resumedUndoLeavesNewFilesAlone() async throws {
+        let bench = try Workbench()
+        try bench.write("photo.jpg", "mine")
+        let report = try await bench.run(try await bench.job())
+        try bench.rename("Images/photo.jpg", "photo.jpg")
+        try bench.write("Images/photo.jpg", "stranger")
+        let undo = try await bench.undo(report.entry)
+        #expect(undo.failures.isEmpty)
+        #expect(bench.read("photo.jpg") == "mine")
+        #expect(bench.read("Images/photo.jpg") == "stranger")
+        #expect(!bench.exists("photo 2.jpg"))
     }
 
     @Test func keepsFilesAddedToOurFoldersLater() async throws {
@@ -290,10 +421,10 @@ struct MoveAndUndoTests {
         #expect(bench.read("Empty/Deep/a.jpg") == "Empty/Deep/a.jpg")
     }
 
-    @Test func movesOneHundredThousandFilesAndBack() async throws {
+    @Test func movesManyFilesAndBack() async throws {
         let bench = try Workbench()
         let extensions = ["jpg", "mov", "mp3", "txt", "pdf", "xlsx", "zip", "swift"]
-        for group in 0..<100 {
+        for group in 0..<TestFolder.groups {
             let directory = bench.root + "/Group \(group)"
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
             for index in 0..<1000 { close(open("\(directory)/file \(index).\(extensions[index % 8])", O_CREAT | O_WRONLY, 0o644)) }
@@ -302,14 +433,18 @@ struct MoveAndUndoTests {
         let clock = ContinuousClock()
         var start = clock.now
         let report = try await bench.run(job)
-        print("PERF 100k organize: \(clock.now - start), \(report.renamedCount) renamed")
-        #expect(report.count == 100_000)
+        print("PERF organize \(TestFolder.manyFiles): \(clock.now - start), \(report.renamedCount) renamed")
+        #expect(report.count == TestFolder.manyFiles)
         #expect(report.failures.isEmpty)
+        // Many renamed files mustn't make undo slow, or lose any.
+        let photos = try FileManager.default.contentsOfDirectory(atPath: bench.root + "/Images")
+        for (index, name) in photos.enumerated() { try bench.rename("Images/" + name, "Images/Holiday \(index).jpg") }
         start = clock.now
         let undo = try await bench.undo(report.entry)
-        print("PERF 100k undo: \(clock.now - start)")
-        #expect(undo.count == 100_000)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: bench.root + "/Group 7").count == 1000)
+        print("PERF undo: \(clock.now - start)")
+        #expect(undo.count == TestFolder.manyFiles && undo.failures.isEmpty)
+        #expect(undo.keptNameCount == photos.count)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: bench.root + "/Group 3").count == 1000)
         #expect(!bench.exists("Images"))
     }
 }

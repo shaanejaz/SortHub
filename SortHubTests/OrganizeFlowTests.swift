@@ -65,6 +65,41 @@ struct OrganizeFlowTests {
         #expect(!model.canGoBack)
     }
 
+    /// Turning subfolders off must take effect at once. Otherwise the plan on
+    /// screen would still move files out of them.
+    @Test func turningSubfoldersOffUpdatesThePlan() async throws {
+        let folder = try TestFolder()
+        for name in ["top.jpg", "keep.jpg", "Trip/inside.jpg", "Trip/Day 1/deep.pdf"] { try folder.file(name) }
+        let model = try makeModel(folder)
+        model.open(folder.root)
+        try await waitForReview(model)
+        #expect(Set(model.files.map(\.name)) == ["top.jpg", "keep.jpg", "inside.jpg", "deep.pdf"])
+        let images = try #require(model.plan?.groups.first { $0.title == "Images" })
+        for file in model.files where file.name == "keep.jpg" || file.name == "inside.jpg" { model.setIncluded(false, file: file.id, in: images) }
+
+        model.settings.includeSubfolders = false
+        // At once, so the old plan can't be organized in between.
+        #expect(!model.canOrganize)
+        try await waitForReview(model)
+        #expect(Set(model.files.map(\.name)) == ["top.jpg", "keep.jpg"])
+        #expect(model.selectedTotal.count == 1, "an unticked file was ticked again")
+        // On and off again, even quickly, still remembers what was unticked.
+        model.settings.includeSubfolders = true
+        model.settings.includeSubfolders = false
+        model.settings.includeSubfolders = true
+        try await waitForReview(model)
+        #expect(Set(model.files.filter { !model.isIncluded($0.id) }.map(\.name)) == ["keep.jpg", "inside.jpg"])
+        model.settings.includeSubfolders = false
+        try await waitForReview(model)
+        model.organize()
+        try await waitUntilDone(model)
+        #expect(FileManager.default.fileExists(atPath: folder.root.path + "/Trip/inside.jpg"))
+        #expect(FileManager.default.fileExists(atPath: folder.root.path + "/Trip/Day 1/deep.pdf"))
+        #expect(FileManager.default.fileExists(atPath: folder.root.path + "/keep.jpg"))
+        #expect(FileManager.default.fileExists(atPath: folder.root.path + "/Images/top.jpg"))
+        #expect(model.outcome?.report.emptyFolders == [])
+    }
+
     @Test func refusedFolderExplainsWhy() throws {
         let folder = try TestFolder()
         let model = try makeModel(folder)
@@ -140,6 +175,12 @@ struct OrganizeFlowTests {
         #expect(try FileManager.default.subpathsOfDirectory(atPath: folder.root.path).sorted() == before)
         #expect(model.history.latestUndoable == nil)
         #expect(!model.canUndoOutcome)
+
+        // Home, from the result screen.
+        #expect(model.canGoBack)
+        model.goBack()
+        #expect(model.phase == .pick)
+        #expect(model.outcome == nil)
     }
 
     @Test func newerOrganizationsAreUndoneFirst() async throws {

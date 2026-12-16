@@ -59,6 +59,9 @@ final class OrganizeViewModel {
     /// file someone chose to leave alone is never quietly ticked again.
     private var excluded: [Bool] = [] { didSet { ticksVersion += 1 } }
 
+    /// Paths unticked before a scan that has to remember them.
+    @ObservationIgnored private var leftOut: Set<String> = []
+
     private(set) var progress = MoveProgress()
     private(set) var isUndoing = false
     /// The work is done and the last papers are landing.
@@ -103,6 +106,7 @@ final class OrganizeViewModel {
         self.scanner = scanner
         self.planner = planner
         self.opener = opener
+        settings.subfoldersChanged = { [weak self] in self?.subfoldersChanged() }
     }
 
     /// Categories that have files, in their fixed display order.
@@ -148,6 +152,21 @@ final class OrganizeViewModel {
     // MARK: Scanning
 
     func rescan() {
+        leftOut = []
+        scan()
+    }
+
+    /// The plan on screen was made with the old setting. Organizing it could
+    /// move files out of folders that were meant to be left alone.
+    private func subfoldersChanged() {
+        guard phase == .review || phase == .scanning else { return }
+        let seen = Set(files.map(\.path))
+        leftOut = leftOut.filter { !seen.contains($0) }
+        for (file, isExcluded) in zip(files, excluded) where isExcluded { leftOut.insert(file.path) }
+        scan()
+    }
+
+    private func scan() {
         guard let folder, !isBusy else { return }
         outcome = nil
         scanTask?.cancel()
@@ -205,7 +224,7 @@ final class OrganizeViewModel {
             totalSize += added
         case .finished(let summary):
             self.summary = summary
-            excluded = [Bool](repeating: false, count: files.count)
+            excluded = leftOut.isEmpty ? [Bool](repeating: false, count: files.count) : files.map { leftOut.contains($0.path) }
             isFreshScan = true
             replan()
         case .failed(let failure):

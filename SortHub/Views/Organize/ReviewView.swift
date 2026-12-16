@@ -73,12 +73,16 @@ struct ReviewView: View {
     }
 
     @ViewBuilder private var notes: some View {
-        let lines = [renameText, inPlaceText, model.summary?.skips.sentence].compactMap { $0 }
+        let lines = [subfolderText, renameText, inPlaceText, model.summary?.skips.sentence].compactMap { $0 }
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 5) { ForEach(lines, id: \.self) { Text($0) } }
                 .font(.callout)
                 .foregroundStyle(Color.supporting)
         }
+    }
+
+    private var subfolderText: String? {
+        model.settings.includeSubfolders ? nil : "Subfolders are off in Settings, so files inside them stay where they are."
     }
 
     private var renameText: String? {

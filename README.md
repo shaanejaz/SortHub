@@ -85,7 +85,7 @@ codesign -d --entitlements - /Applications/SortHub.app
 
 - **This is an early version.** It has automated tests, including moving 100,000 files and putting them back, but few people have used it yet. Keep a backup of anything you can't lose, as with any app that moves files.
 - **Tested on** an Apple silicon Mac with macOS 15. The download also contains an Intel version, which hasn't been tried on a real Intel Mac.
-- **Undo can't find files you've since moved, renamed or deleted.** It puts back the rest and tells you which ones it missed. If you've sorted a folder twice, undo the later one first.
+- **Undo can't find files you've since moved elsewhere or deleted.** It puts back the rest and tells you which ones it missed. Files you only renamed go back under their new name, except on USB sticks and network disks, where SortHub can't be sure it's the same file. If you've sorted a folder twice, undo the later one first.
 - **Subfolders are included** unless you turn that off in Settings. Files come out of their old subfolders into the new ones.
 
 Found a problem? [Open an issue](https://github.com/shaanejaz/SortHub/issues) and say what you sorted, what you expected and what happened. Leave out private file names.
@@ -136,7 +136,7 @@ To try it on dummy files first, this makes a messy folder in `SampleData/`:
 xcodebuild test -project SortHub.xcodeproj -scheme SortHub -derivedDataPath build
 ```
 
-Tests run inside the app's sandbox on temporary files, so they can't reach your own folders. They take about two minutes, mostly from moving 100,000 files there and back.
+Tests run inside the app's sandbox on temporary files, so they can't reach your own folders. They take about two minutes. Put `TEST_RUNNER_FULL_SIZE=1` in front to run the large ones with 100,000 files instead of 5,000.
 
 `Scripts/make-icon.sh` redraws the icon and `Scripts/make-readme-pictures.sh` the pictures above, both from the app's own artwork.
 

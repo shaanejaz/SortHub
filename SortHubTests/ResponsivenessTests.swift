@@ -4,7 +4,7 @@ import Testing
 @testable import SortHub
 
 extension WindowTests {
-/// Puts 100,000 files on screen and measures the longest time the main thread
+/// Puts thousands of files on screen and measures the longest time the main thread
 /// is unavailable, which is what a person feels as a freeze.
 @MainActor @Suite(.serialized)
 struct ResponsivenessTests {
@@ -28,9 +28,9 @@ struct ResponsivenessTests {
         func stop() { task?.cancel() }
     }
 
-    @Test func staysResponsiveWithOneHundredThousandFiles() async throws {
+    @Test func staysResponsiveWithManyFiles() async throws {
         let folder = try TestFolder()
-        for group in 0..<100 {
+        for group in 0..<TestFolder.groups {
             let directory = folder.root.path + "/Group \(group)"
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
             for index in 0..<1000 {
@@ -69,25 +69,25 @@ struct ResponsivenessTests {
         }
 
         try await measure("scan and plan", { model.open(folder.root) }, until: { model.phase == .review })
-        #expect(model.plan?.moveCount == 100_000)
+        #expect(model.plan?.moveCount == TestFolder.manyFiles)
         let images = try #require(model.plan?.groups.first)
-        try await measure("open 90k list", { model.open(images) }, until: { model.rows.count == 90_000 })
+        try await measure("open list", { model.open(images) }, until: { model.rows.count == TestFolder.manyFiles * 9 / 10 })
         let firstByName = model.rows.first?.id
-        try await measure("sort 90k by name, descending", { model.sort(by: PreviewSort(key: .name, ascending: false)) }, until: { model.rows.first?.id != firstByName })
+        try await measure("sort by name, descending", { model.sort(by: PreviewSort(key: .name, ascending: false)) }, until: { model.rows.first?.id != firstByName })
         let table = try #require(Self.findTable(in: host))
-        #expect(table.numberOfRows == 90_000)
+        #expect(table.numberOfRows == TestFolder.manyFiles * 9 / 10)
         // Header clicks and the view model must agree on the order.
         table.sortDescriptors = [NSSortDescriptor(key: "size", ascending: true)]
         #expect(model.sort == PreviewSort(key: .size, ascending: true))
         try await measure("untick one", { model.setIncluded(false, file: model.rows[0].id, in: images) }, until: { true })
         try await measure("untick all", { model.setIncluded(false, group: images) }, until: { true })
-        #expect(model.selectedTotal.count == 10_000)
+        #expect(model.selectedTotal.count == TestFolder.manyFiles / 10)
         model.setIncluded(true, group: images)
         try await measure("rearrange by size", { model.closeGroup(); model.rule.first = .size }, until: { !model.isPlanning })
-        try await measure("organize 100k", { model.organize() }, until: { model.phase == .done })
-        #expect(model.outcome?.report.count == 100_000)
-        try await measure("undo 100k", { model.undoOutcome() }, until: { model.phase == .done })
-        #expect(model.outcome?.report.count == 100_000)
+        try await measure("organize", { model.organize() }, until: { model.phase == .done })
+        #expect(model.outcome?.report.count == TestFolder.manyFiles)
+        try await measure("undo", { model.undoOutcome() }, until: { model.phase == .done })
+        #expect(model.outcome?.report.count == TestFolder.manyFiles)
     }
 
     /// A small folder at normal speed, where the screens follow each other

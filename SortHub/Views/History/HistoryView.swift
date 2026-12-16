@@ -147,6 +147,9 @@ private struct UndoResult: View {
             .padding(.horizontal, 16)
             .frame(height: 46)
             .glass(radius: 16, tint: Color(hex: 0x34D57B))
+            if let kept = report.keptNameText {
+                Text(kept).foregroundStyle(Color.supporting).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
+            }
             if !report.failures.isEmpty { ProblemsCard(report: report) }
         }
     }

@@ -13,7 +13,8 @@ struct SettingsView: View {
                         Text("Include subfolders").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .toggleStyle(.switch)
-                    Text("Code projects, apps and photo libraries always stay together. Applies to the next scan.")
+                    Text(settings.includeSubfolders ? "Files inside subfolders are sorted too. Code projects, apps and photo libraries always stay together."
+                         : "Only loose files are sorted. Everything inside subfolders stays where it is.")
                         .foregroundStyle(Color.supporting)
                 }
                 .padding(18)

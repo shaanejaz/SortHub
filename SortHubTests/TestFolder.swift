@@ -4,6 +4,12 @@ import Foundation
 /// A throwaway home folder. Tests run inside SortHub's sandbox, so they have
 /// no access to real user folders even by mistake.
 final class TestFolder {
+    /// How many folders of 1,000 files the large tests use. 100,000 files keep
+    /// a Mac busy for minutes, so that size is only used when asked for, with
+    /// TEST_RUNNER_FULL_SIZE=1 in front of the test command.
+    static let groups = ProcessInfo.processInfo.environment["FULL_SIZE"] == nil ? 5 : 100
+    static let manyFiles = groups * 1000
+
     let home: URL
     let root: URL
 

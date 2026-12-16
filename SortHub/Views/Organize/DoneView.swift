@@ -38,6 +38,13 @@ struct DoneView: View {
             .containerRelativeFrame(.vertical, alignment: .center) { height, _ in height }
         }
         .scrollBounceBehavior(.basedOnSize)
+        .overlay(alignment: .topLeading) {
+            Button { model.goBack() } label: { Label("Home", systemImage: "house.fill") }
+                .buttonStyle(GlassButtonStyle())
+                .help("Back to the first screen (⌘[)")
+                .padding(.horizontal, 32)
+                .padding(.top, 8)
+        }
         .confirmationDialog(report.emptyFolders.count == 1 ? "Move the empty folder to the Trash?" : "Move \(report.emptyFolders.count.formatted()) empty folders to the Trash?",
                             isPresented: $isConfirmingTrash) {
             Button("Move to Trash", role: .destructive) { model.trashEmptyFolders() }
@@ -65,6 +72,7 @@ struct DoneView: View {
             "\(files), \(report.size.fileSizeText), \(verb) now in \(report.entry.folderCount.formatted()) \(report.entry.folderCount == 1 ? "folder" : "folders")."
         }
         if report.renamedCount > 0 { text += report.renamedCount == 1 ? " 1 got a number, because its name was taken." : " \(report.renamedCount.formatted()) got a number, because their names were taken." }
+        if let kept = report.keptNameText { text += " " + kept }
         return text
     }
 
@@ -172,5 +180,16 @@ struct ProblemsCard: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .sheet()
+    }
+}
+
+extension MoveReport {
+    /// Explains names that differ from before, or `nil` when there are none.
+    var keptNameText: String? {
+        switch keptNameCount {
+        case 0: nil
+        case 1: "1 file you renamed kept its new name."
+        default: "\(keptNameCount.formatted()) files you renamed kept their new names."
+        }
     }
 }

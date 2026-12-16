@@ -4,8 +4,13 @@ import Observation
 @MainActor @Observable
 final class AppSettings {
     var includeSubfolders: Bool {
-        didSet { defaults.set(includeSubfolders, forKey: Key.includeSubfolders) }
+        didSet {
+            defaults.set(includeSubfolders, forKey: Key.includeSubfolders)
+            if includeSubfolders != oldValue { subfoldersChanged?() }
+        }
     }
+    /// Lets a scan already on screen catch up.
+    @ObservationIgnored var subfoldersChanged: (() -> Void)?
     /// The last arrangement used, kept for next time.
     var rule: ArrangeRule {
         didSet { defaults.set(try? JSONEncoder().encode(rule), forKey: Key.rule) }

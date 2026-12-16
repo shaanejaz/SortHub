@@ -97,10 +97,10 @@ struct FileScannerTests {
     }
 
     /// 100,000 files must stream in, with the first results well under a second.
-    @Test func scansOneHundredThousandFiles() async throws {
+    @Test func scansManyFiles() async throws {
         let folder = try TestFolder()
         let extensions = ["jpg", "mov", "mp3", "txt", "pdf", "xlsx", "key", "zip", "swift", "dmg", "ttf", "xyz"]
-        for group in 0..<100 {
+        for group in 0..<TestFolder.groups {
             let directory = folder.root.appending(path: "Group \(group)")
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             for index in 0..<1000 {
@@ -112,9 +112,9 @@ struct FileScannerTests {
         let result = await folder.scan()
         let first = try #require(result.firstBatch)
         let total = try #require(result.summary?.duration)
-        print("PERF 100k scan: first batch \(first), total \(total), \(result.batches) batches")
-        #expect(result.items.count == 100_000)
-        #expect(Set(result.items.map(\.id)).count == 100_000)
+        print("PERF scan \(TestFolder.manyFiles): first batch \(first), total \(total), \(result.batches) batches")
+        #expect(result.items.count == TestFolder.manyFiles)
+        #expect(Set(result.items.map(\.id)).count == TestFolder.manyFiles)
         #expect(first < .seconds(1))
         #expect(result.batches > 1)
     }

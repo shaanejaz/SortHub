@@ -50,7 +50,7 @@ struct AccessibilityTests {
         model.closeGroup()
         model.organize()
         try await wait(.done)
-        try await audit("done", expecting: ["Undo", "Show in Finder", "Sort Another Folder", "Move to Trash"])
+        try await audit("done", expecting: ["Home", "Undo", "Show in Finder", "Sort Another Folder", "Move to Trash"])
         try await audit("history", .history, expecting: ["Undo"])
     }
 

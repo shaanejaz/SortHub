@@ -66,6 +66,8 @@ struct MoveReport: Sendable, Equatable {
     var size: Int64 = 0
     /// Files that got a number because their name was taken.
     var renamedCount = 0
+    /// Files put back under the new name someone gave them after sorting.
+    var keptNameCount = 0
     var failures: [MoveFailure] = []
     /// Folders left with nothing in them, relative to the chosen folder.
     var emptyFolders: [String] = []
