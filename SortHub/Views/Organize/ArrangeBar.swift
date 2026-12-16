@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Picks how files are grouped, showing the result on a real file.
+/// Picks how files are grouped.
 struct ArrangeBar: View {
     @Environment(OrganizeViewModel.self) private var model
     @State private var isEditingSizes = false
@@ -29,12 +29,10 @@ struct ArrangeBar: View {
                     .buttonStyle(GlassButtonStyle())
                     .popover(isPresented: $isEditingSizes, arrowEdge: .bottom) { SizeEditor().padding(18).frame(width: 300) }
             }
-            Spacer(minLength: 8)
-            example
+            Spacer(minLength: 0)
         }
         .controlSize(.large)
-        .padding(.leading, 6)
-        .padding(.trailing, 18)
+        .padding(.horizontal, 6)
         .frame(height: 50)
         .glass(radius: 17)
         .onChange(of: model.rule.first) { _, first in
@@ -94,24 +92,6 @@ struct ArrangeBar: View {
         .menuStyle(.button)
         .buttonStyle(GlassButtonStyle())
         .fixedSize()
-    }
-
-    /// The first file's destination, so the rule needs no explaining.
-    @ViewBuilder private var example: some View {
-        if let plan = model.plan, let move = plan.groups.first?.moves.first {
-            let parts = plan.folders[move.folder].split(separator: "/").map(String.init) + [move.newName ?? model.files[move.file].name]
-            HStack(spacing: 5) {
-                ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                    if index > 0 { Image(systemName: "chevron.compact.right").foregroundStyle(.tertiary) }
-                    Text(part).lineLimit(1).truncationMode(.middle)
-                }
-            }
-            .font(.callout)
-            .foregroundStyle(Color.supporting)
-            .help("Where the first file would go")
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Example: \(parts.joined(separator: ", then "))")
-        }
     }
 }
 

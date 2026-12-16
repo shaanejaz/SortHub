@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shaanejaz/SortHub/releases/latest/download/SortHub.zip"><b>⬇ Download SortHub for Mac</b></a><br>
+  <a href="https://github.com/shaanejaz/SortHub/releases/latest/download/SortHub.dmg"><b>⬇ Download SortHub for Mac</b></a><br>
   <a href="#install">How to install</a> ・ <a href="#what-it-can-and-cant-do-on-your-mac">Is it safe?</a> ・ <a href="#build-it-yourself">Build it yourself</a><br>
   <sub>Made by <a href="https://www.linkedin.com/in/shaanejaz">Shaan Ejaz</a></sub>
 </p>
@@ -34,14 +34,16 @@
 
 ## Install
 
-1. **[Download SortHub.zip](https://github.com/shaanejaz/SortHub/releases/latest/download/SortHub.zip)** and double-click it.
-2. Drag **SortHub** into your **Applications** folder.
-3. Open it. The first time, macOS stops it and says Apple couldn't verify the app. **That's expected**, and the reason is below. Click **Done**, not Move to Trash.
-4. Allow it once:
-   - **macOS 15 and later:** open **System Settings → Privacy & Security**, scroll down to the message about SortHub, click **Open Anyway** and confirm.
-   - **macOS 14:** right-click SortHub in Applications, choose **Open**, then **Open** again.
+1. **[Download SortHub](https://github.com/shaanejaz/SortHub/releases/latest/download/SortHub.dmg)**, open it, and drag SortHub into **Applications**.
+2. The first time you open it, macOS stops it. **That's expected**, and the reason is below. Let it open once like this:
 
-From then on it opens like any other app. To update, download the new version and replace the old one.
+<p align="center"><img src="docs/install.webp" width="860" alt="Three windows. First alert: click Done, not the blue Move to Bin button. System Settings, Privacy and Security: click Open Anyway. Second alert: click Open Anyway, not the blue button."></p>
+
+- **Don't click the blue button.** In both alerts it's **Move to Bin** (or **Move to Trash**), which removes SortHub.
+- **Open Anyway** is in **System Settings → Privacy & Security**, near the bottom. It's there for about an hour after macOS stops the app. If it's gone, open SortHub again.
+- **On macOS 14** there's a shorter way: right-click SortHub in Applications, choose **Open**, then **Open** again.
+
+From then on it opens like any other app. To update, download the new version and replace the old one. macOS may ask once more.
 
 ### Why does macOS warn me?
 
@@ -51,10 +53,10 @@ You don't have to take our word for it. You can:
 
 - **Read the code.** All of it is in this repository.
 - **Build it yourself.** Apps you build on your own Mac open without the warning. [Here's how](#build-it-yourself).
-- **Check the download.** Each [release](https://github.com/shaanejaz/SortHub/releases) lists the SHA-256 of its zip. Compare it with yours:
+- **Check the download.** Each [release](https://github.com/shaanejaz/SortHub/releases) lists the SHA-256 of its download. Compare it with yours:
 
   ```bash
-  shasum -a 256 ~/Downloads/SortHub.zip
+  shasum -a 256 ~/Downloads/SortHub.dmg
   ```
 
 If that doesn't convince you, don't install it. That's a reasonable choice.
@@ -138,7 +140,7 @@ xcodebuild test -project SortHub.xcodeproj -scheme SortHub -derivedDataPath buil
 
 Tests run inside the app's sandbox on temporary files, so they can't reach your own folders. They take about two minutes. Put `TEST_RUNNER_FULL_SIZE=1` in front to run the large ones with 100,000 files instead of 5,000.
 
-`Scripts/make-icon.sh` redraws the icon and `Scripts/make-readme-pictures.sh` the pictures above, both from the app's own artwork.
+`Scripts/make-dmg.sh` packs the app for download, with the install steps in its window. `Scripts/make-icon.sh` redraws the icon and `Scripts/make-readme-pictures.sh` the pictures above, both from the app's own artwork.
 
 </details>
 
