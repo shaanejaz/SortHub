@@ -215,6 +215,8 @@ struct OrganizeFlowTests {
         try await waitForPlan(model)
         try await shot("dates")
         try await shot("settings", .settings)
+        try await shot("support", .support)
+        try await shot("support-small", .support, size: NSSize(width: 940, height: 620))
         try await shot("history-empty", .history)
 
         model.rule = ArrangeRule()

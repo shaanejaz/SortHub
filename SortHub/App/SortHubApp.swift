@@ -69,6 +69,12 @@ struct SortHubApp: App {
                 Button("History") { section = .history }.keyboardShortcut("2")
                 Divider()
             }
+            CommandGroup(replacing: .help) {
+                Button("SortHub Support") { section = .support }.keyboardShortcut("?")
+                Divider()
+                Link("Report a Problem…", destination: SupportLink.problems)
+                Link("Message on LinkedIn…", destination: SupportLink.linkedIn)
+            }
             CommandMenu("Arrange") { ArrangeMenu(model: organize) }
         }
     }

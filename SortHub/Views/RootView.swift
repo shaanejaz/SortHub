@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case organize = "Organize", history = "History", settings = "Settings"
+    case organize = "Organize", history = "History", settings = "Settings", support = "Support"
 
     var id: String { rawValue }
     var symbolName: String {
@@ -9,6 +9,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .organize: "tray.full.fill"
         case .history: "clock.arrow.circlepath"
         case .settings: "gearshape.fill"
+        case .support: "questionmark.bubble.fill"
         }
     }
     var palette: Palette {
@@ -16,6 +17,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .organize: .organize
         case .history: .history
         case .settings: .settings
+        case .support: .support
         }
     }
     var iconColors: [Color] {
@@ -23,6 +25,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .organize: [Color(hex: 0xA86BFF), Color(hex: 0x5B2FE0)]
         case .history: [Color(hex: 0x35C9E8), Color(hex: 0x1268C9)]
         case .settings: [Color(hex: 0xA3A9C9), Color(hex: 0x5B6188)]
+        case .support: [Color(hex: 0xFF8AB8), Color(hex: 0xC93A7C)]
         }
     }
 }
@@ -54,6 +57,7 @@ struct RootView: View {
                 case .organize: OrganizeView()
                 case .history: HistoryView()
                 case .settings: SettingsView()
+                case .support: SupportView()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -71,6 +75,7 @@ private struct Sidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
+            Brand()
             ForEach(AppSection.allCases) { item in
                 SidebarButton(item: item, isSelected: item == section) { section = item }
             }
@@ -92,6 +97,33 @@ private struct Sidebar: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sections")
+    }
+}
+
+/// The logo above its name, large and centered, so it doesn't pass for one
+/// more item in the list below.
+private struct Brand: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            AppLogo(size: 88)
+                .background {
+                    // Ends above the name, which reads best on the dark background.
+                    EllipticalGradient(colors: [Color(hex: 0xA77BFF).opacity(0.5), Color(hex: 0xA77BFF).opacity(0)], center: .center)
+                        .frame(width: 150, height: 112)
+                        .offset(y: -6)
+                }
+            Text("SortHub")
+                .font(.system(size: 27, weight: .semibold))
+                .tracking(0.3)
+                .foregroundStyle(.white)
+            LinearGradient(colors: [.white.opacity(0), .white.opacity(0.28), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                .frame(height: 1)
+                .padding(.top, 14)
+                .padding(.bottom, 12)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

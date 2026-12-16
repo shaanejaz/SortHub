@@ -46,6 +46,7 @@ struct AccessibilityTests {
         model.open(try #require(model.plan?.groups.first))
         try await audit("files", expecting: ["Back to Folders", "Sort by Name", "Deselect All", "Include a.jpg"])
         try await audit("settings", .settings, expecting: ["Include subfolders", "Medium starts at", "Use Standard Sizes"])
+        try await audit("support", .support, expecting: ["Support", "Message on LinkedIn", "Report a problem", "Check for updates"])
         model.closeGroup()
         model.organize()
         try await wait(.done)
@@ -75,6 +76,11 @@ struct AccessibilityTests {
         for child in ask(element, "accessibilityChildren") as? [Any] ?? [] { collect(child, into: &controls, depth: depth + 1) }
     }
 
+    @Test func supportLinksGoToTheRightPlaces() {
+        #expect(SupportLink.linkedIn.absoluteString == "https://www.linkedin.com/in/shaanejaz")
+        for link in [SupportLink.problems, SupportLink.updates] { #expect(link.absoluteString.hasPrefix("https://github.com/shaanejaz/SortHub/")) }
+    }
+
     /// Reads the real menu bar: the promised shortcuts exist, and no two
     /// commands share one.
     @Test func menuShortcutsAreCompleteAndUnique() throws {
@@ -90,7 +96,7 @@ struct AccessibilityTests {
         }
         walk(try #require(NSApp.mainMenu))
         let command = NSEvent.ModifierFlags.command.rawValue
-        for (key, title) in [("o", "Choose Folder…"), ("z", "Undo Last Organization"), ("\r", "Organize Files"), ("r", "Scan Again"), ("[", "Back"), (",", "Settings…"), ("1", "Organize"), ("2", "History")] {
+        for (key, title) in [("o", "Choose Folder…"), ("z", "Undo Last Organization"), ("\r", "Organize Files"), ("r", "Scan Again"), ("[", "Back"), (",", "Settings…"), ("1", "Organize"), ("2", "History"), ("?", "SortHub Support")] {
             #expect(shortcuts["\(command)-\(key)"] == [title], "⌘\(key)")
         }
         let shared = shortcuts.filter { $0.value.count > 1 }

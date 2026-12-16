@@ -65,7 +65,7 @@ SortHub runs in the macOS App Sandbox, so macOS itself enforces the first two. T
 
 | What | What SortHub does |
 | --- | --- |
-| **Internet** | None. It has no network permission, so macOS blocks any connection. No accounts, analytics or update checks |
+| **Internet** | None. It has no network permission, so macOS blocks any connection. No accounts, analytics or automatic update checks. The links under Support open in your browser |
 | **Your folders** | Only the ones you choose. It remembers them so that undo and recent folders work |
 | **File contents** | Never read. It looks at names, sizes and dates |
 | **Screen Recording, Accessibility, Full Disk Access** | Never asked for |

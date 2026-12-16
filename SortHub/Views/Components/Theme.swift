@@ -58,6 +58,7 @@ struct Palette: Equatable {
 
     static let organize = Palette(base: Color(hex: 0x150C33), top: Color(hex: 0x4A28C9), glow: Color(hex: 0xB02E8F), bottom: Color(hex: 0x1C4FD6))
     static let history = Palette(base: Color(hex: 0x061C30), top: Color(hex: 0x0D6C8C), glow: Color(hex: 0x2347C4), bottom: Color(hex: 0x0F8A72))
+    static let support = Palette(base: Color(hex: 0x1A0D30), top: Color(hex: 0x6B2FB8), glow: Color(hex: 0xC2417A), bottom: Color(hex: 0x3140C0))
     static let settings = Palette(base: Color(hex: 0x15142B), top: Color(hex: 0x41458A), glow: Color(hex: 0x6E3E8E), bottom: Color(hex: 0x27557F))
 
     /// Leans the wash toward the folder being looked at.
@@ -263,10 +264,13 @@ struct LensButtonStyle: ButtonStyle {
 
 /// The one big action on every other screen.
 struct PrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { PrimaryButton(configuration: configuration) }
+    /// For use inside a card.
+    var isCompact = false
+    func makeBody(configuration: Configuration) -> some View { PrimaryButton(configuration: configuration, isCompact: isCompact) }
 
     private struct PrimaryButton: View {
         let configuration: Configuration
+        let isCompact: Bool
         @Environment(\.isEnabled) private var isEnabled
         @State private var isHovered = false
 
@@ -274,8 +278,8 @@ struct PrimaryButtonStyle: ButtonStyle {
             configuration.label
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Color.onAccent)
-                .padding(.horizontal, 34)
-                .frame(height: 50)
+                .padding(.horizontal, isCompact ? 18 : 34)
+                .frame(height: isCompact ? 40 : 50)
                 .background {
                     Capsule().fill(Color.accentColor.gradient)
                         .overlay { Capsule().fill(LinearGradient(colors: [.white.opacity(0.34), .white.opacity(0)], startPoint: .top, endPoint: .center)) }
